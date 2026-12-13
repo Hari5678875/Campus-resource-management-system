@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+*/node_modules/
+*/*/node_modules/
+
+# Production build
+dist/
+*/dist/
+*/*/dist/
+
+# Environment files
+.env
+*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+# Ignore uploaded media
+/public/uploads/
+
+# Ignore temporary files
+/tmp/
+
+# Ignore geotag test media
+/geotag_capture/*.jpg
+/geotag_capture/*.mp4
+/geotag_capture/*.json
+/public/photo.jpg
+/public/video.json
+/public/video.mp4
+# Ignore public test media
+/public/photo.jpg
+/public/video.json
+/public/video.mp4
+
+# Ignore environment files
+.env.*
+!.env.example

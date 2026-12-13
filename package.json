@@ -1,0 +1,19 @@
+{
+  "name": "campu-share-geotag",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Front‑end starter that runs the Python geotag capture step before starting a simple static server.",
+"scripts": {
+    "dev": "npm run capture && node server.js",
+    "frontend": "npm --prefix frontend run dev",
+    "frontend:install": "npm --prefix frontend install",
+    "backend": "node backend/server.js",
+    "backend:install": "npm --prefix backend install",
+    "capture": "python \"geotag_capture\\capture.py\" --duration 5 --output-dir public",
+    "capture:photo": "python \"geotag_capture\\capture.py\" --mode photo --output-dir public",
+    "capture:video": "python \"geotag_capture\\capture.py\" --mode video --duration 5 --output-dir public"
+  },
+  "author": "Bharath Kumar D K",
+  "license": "MIT"
+}
+

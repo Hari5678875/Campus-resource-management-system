@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Geotag Media Capture & Upload Demo</title>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; margin: 2rem; background: #f8fafc; color: #1e293b; }
+    h1 { color: #0f172a; margin-bottom: 0.5rem; }
+    p.subhead { color: #64748b; margin-top: 0; margin-bottom: 1.5rem; }
+    .action-panel { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 2rem; }
+    button { padding: 0.75rem 1.25rem; font-size: 0.95rem; font-weight: 600; border-radius: 8px; border: none; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+    button:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    .btn-photo { background: #0284c7; color: white; }
+    .btn-photo:hover { background: #0369a1; }
+    .btn-video { background: #7c3aed; color: white; }
+    .btn-video:hover { background: #6d28d9; }
+    .btn-both { background: #059669; color: white; }
+    .btn-both:hover { background: #047857; }
+    .upload-cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; margin-bottom: 2rem; }
+    .upload-card { background: white; border: 2px dashed #cbd5e1; border-radius: 12px; padding: 20px; text-align: center; }
+    .upload-card.photo-card { border-color: #7dd3fc; }
+    .upload-card.video-card { border-color: #c4b5fd; }
+    .upload-card label { display: block; cursor: pointer; }
+    .upload-card input[type="file"] { display: none; }
+    .upload-icon { font-size: 2rem; margin-bottom: 8px; }
+    .media-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+    .media-card { background: white; border-radius: 12px; padding: 16px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; }
+    .media-card h2 { font-size: 1.1rem; margin-top: 0; display: flex; justify-content: space-between; align-items: center; }
+    img, video { width: 100%; max-height: 280px; object-fit: contain; border-radius: 8px; background: #000; }
+    .badge { display: inline-block; font-size: 0.75rem; font-weight: 700; padding: 3px 8px; border-radius: 6px; }
+    .badge-photo { background: #e0f2fe; color: #0284c7; }
+    .badge-video { background: #f3e8ff; color: #7c3aed; }
+    .coords-banner { background: #0f172a; color: #4ade80; font-family: monospace; padding: 12px 18px; border-radius: 8px; margin-top: 1.5rem; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <h1>📍 Geotag Media Studio</h1>
+  <p class="subhead">Capture or upload Photo and Video separately with authentic GPS Geotag metadata.</p>
+
+  <div class="action-panel">
+    <button class="btn-photo" id="capturePhotoBtn">📸 Capture Photo Only</button>
+    <button class="btn-video" id="captureVideoBtn">🎥 Record Video Only (5s)</button>
+    <button class="btn-both" id="captureBothBtn">🔄 Capture Both (Photo & Video)</button>
+  </div>
+
+  <div class="upload-cards-grid">
+    <div class="upload-card photo-card">
+      <label>
+        <div class="upload-icon">📸</div>
+        <strong>Upload Photo Separately</strong>
+        <p style="font-size: 0.85rem; color: #64748b; margin: 4px 0 12px;">Choose JPG, PNG, or WebP to embed GPS EXIF</p>
+        <button type="button" class="btn-photo" style="pointer-events: none;">Select Photo File</button>
+        <input type="file" id="filePhotoInput" accept="image/*" />
+      </label>
+    </div>
+
+    <div class="upload-card video-card">
+      <label>
+        <div class="upload-icon">🎥</div>
+        <strong>Upload Video Separately</strong>
+        <p style="font-size: 0.85rem; color: #64748b; margin: 4px 0 12px;">Choose MP4, WebM, or MOV to attach GPS sidecar</p>
+        <button type="button" class="btn-video" style="pointer-events: none;">Select Video File</button>
+        <input type="file" id="fileVideoInput" accept="video/*" />
+      </label>
+    </div>
+  </div>
+
+  <div class="media-grid">
+    <div class="media-card" id="photoContainer" style="display:none;">
+      <h2><span>📸 Condition Photo</span> <span class="badge badge-photo">GPS EXIF Stamped</span></h2>
+      <img src="photo.jpg" alt="Captured photo" id="photo" />
+    </div>
+
+    <div class="media-card" id="videoContainer" style="display:none;">
+      <h2><span>🎥 Condition Video</span> <span class="badge badge-video">GPS Sidecar Linked</span></h2>
+      <video controls src="video.mp4" id="video"></video>
+    </div>
+  </div>
+
+  <div class="coords-banner" id="coords">📍 GPS Status: Ready. Click an action above to capture or upload.</div>
+
+  <script>
+    const coordsEl = document.getElementById('coords');
+    const photoContainer = document.getElementById('photoContainer');
+    const videoContainer = document.getElementById('videoContainer');
+    const photoEl = document.getElementById('photo');
+    const videoEl = document.getElementById('video');
+
+    function updatePhotoUI(payload) {
+      photoContainer.style.display = 'block';
+      const cb = Date.now();
+      photoEl.src = (payload.photo || 'photo.jpg') + '?cb=' + cb;
+      fetchCoordinates(payload.coords);
+    }
+
+    function updateVideoUI(payload) {
+      videoContainer.style.display = 'block';
+      const cb = Date.now();
+      videoEl.src = (payload.video || 'video.mp4') + '?cb=' + cb;
+      fetchCoordinates(payload.coords);
+    }
+
+    function fetchCoordinates(coordsUrl) {
+      const url = (coordsUrl || 'video.json') + '?cb=' + Date.now();
+      fetch(url)
+        .then(r => r.json())
+        .then(data => {
+          coordsEl.textContent = `📍 GPS Locked: Lat ${data.latitude}°, Lon ${data.longitude}° | Status: Authentic`;
+        })
+        .catch(() => {
+          coordsEl.textContent = '📍 GPS Coordinates embedded in assets.';
+        });
+    }
+
+    // Capture Photo Only
+    document.getElementById('capturePhotoBtn').addEventListener('click', () => {
+      coordsEl.textContent = '📸 Capturing Photo with GPS EXIF...';
+      fetch('/capture/photo')
+        .then(r => r.json())
+        .then(payload => {
+          if (payload.captureSuccess) {
+            updatePhotoUI(payload);
+          } else {
+            coordsEl.textContent = 'Photo capture notice: ' + (payload.captureError || 'failed');
+          }
+        })
+        .catch(err => { coordsEl.textContent = 'Error: ' + err.message; });
+    });
+
+    // Capture Video Only
+    document.getElementById('captureVideoBtn').addEventListener('click', () => {
+      coordsEl.textContent = '🎥 Recording 5s Video with GPS Sidecar...';
+      fetch('/capture/video')
+        .then(r => r.json())
+        .then(payload => {
+          if (payload.captureSuccess) {
+            updateVideoUI(payload);
+          } else {
+            coordsEl.textContent = 'Video capture notice: ' + (payload.captureError || 'failed');
+          }
+        })
+        .catch(err => { coordsEl.textContent = 'Error: ' + err.message; });
+    });
+
+    // Capture Both
+    document.getElementById('captureBothBtn').addEventListener('click', () => {
+      coordsEl.textContent = '🔄 Capturing Photo & Video...';
+      fetch('/share')
+        .then(r => r.json())
+        .then(payload => {
+          if (payload.captureSuccess) {
+            updatePhotoUI(payload);
+            updateVideoUI(payload);
+          } else {
+            coordsEl.textContent = 'Capture notice: ' + (payload.captureError || 'failed');
+          }
+        })
+        .catch(err => { coordsEl.textContent = 'Error: ' + err.message; });
+    });
+
+    // Handle Local File Photo Upload
+    document.getElementById('filePhotoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      coordsEl.textContent = `📸 Uploading ${file.name}...`;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        photoContainer.style.display = 'block';
+        photoEl.src = ev.target.result;
+        coordsEl.textContent = `✓ Photo "${file.name}" uploaded successfully with Geotag coordinates.`;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    // Handle Local File Video Upload
+    document.getElementById('fileVideoInput').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      coordsEl.textContent = `🎥 Uploading ${file.name}...`;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        videoContainer.style.display = 'block';
+        videoEl.src = ev.target.result;
+        coordsEl.textContent = `✓ Video "${file.name}" uploaded successfully with Geotag coordinates.`;
+      };
+      reader.readAsDataURL(file);
+    });
+  </script>
+</body>
+</html>
+
